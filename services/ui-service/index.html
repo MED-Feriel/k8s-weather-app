@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SkyCast — Weather Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#0a0e17;--surface:#111827;--card:#161d2e;--border:#1f2d47;--accent:#38bdf8;--accent2:#818cf8;--success:#34d399;--danger:#f87171;--text:#e2e8f0;--muted:#64748b}
+    html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif}
+    #app{min-height:100vh;display:flex;flex-direction:column}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 36px;border-bottom:1px solid var(--border);background:rgba(10,14,23,.9);position:sticky;top:0;z-index:100}
+    .logo{font-size:1.3rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .badge{font-family:'JetBrains Mono',monospace;font-size:.65rem;padding:3px 10px;border-radius:20px;border:1px solid var(--border);color:var(--muted)}
+    .badge.online{border-color:var(--success);color:var(--success)}
+    main{flex:1;padding:36px;max-width:1000px;margin:0 auto;width:100%}
+    .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:28px;animation:fadeUp .4s ease both}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    .auth-wrap{max-width:400px;margin:50px auto}
+    .tabs{display:flex;border-radius:8px;overflow:hidden;border:1px solid var(--border);margin-bottom:24px}
+    .tab{flex:1;padding:9px;text-align:center;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:.75rem;background:transparent;border:none;color:var(--muted);transition:.2s}
+    .tab.active{background:var(--accent);color:#000;font-weight:500}
+    .field{margin-bottom:16px}
+    .field label{display:block;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted);letter-spacing:1px;margin-bottom:7px}
+    .field input{width:100%;padding:11px 14px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.85rem;outline:none;transition:.2s}
+    .field input:focus{border-color:var(--accent)}
+    .btn{width:100%;padding:12px;border:none;border-radius:8px;font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;cursor:pointer;transition:.2s}
+    .btn-primary{background:var(--accent);color:#000}
+    .btn-primary:hover{filter:brightness(1.1)}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .msg{font-family:'JetBrains Mono',monospace;font-size:.75rem;padding:9px 12px;border-radius:6px;margin-top:12px}
+    .msg.error{background:rgba(248,113,113,.1);border:1px solid var(--danger);color:var(--danger)}
+    .msg.success{background:rgba(52,211,153,.1);border:1px solid var(--success);color:var(--success)}
+    .dash-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+    .welcome{font-size:1.4rem;font-weight:800}
+    .welcome span{color:var(--accent)}
+    .logout-btn{padding:7px 16px;border-radius:6px;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.7rem;cursor:pointer;transition:.2s}
+    .logout-btn:hover{border-color:var(--danger);color:var(--danger)}
+    .search-row{display:flex;gap:10px;margin-bottom:28px}
+    .search-row input{flex:1;padding:11px 16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.85rem;outline:none;transition:.2s}
+    .search-row input:focus{border-color:var(--accent)}
+    .search-row .btn{width:auto;padding:11px 24px}
+    .w-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+    @media(max-width:600px){.w-grid{grid-template-columns:1fr}}
+    .w-temp-block{background:linear-gradient(135deg,rgba(56,189,248,.1),rgba(129,140,248,.05));border:1px solid rgba(56,189,248,.2);border-radius:12px;padding:24px}
+    .w-city{font-size:.7rem;font-family:'JetBrains Mono',monospace;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+    .w-temp{font-size:3.5rem;font-weight:800;line-height:1}
+    .w-temp sup{font-size:1.3rem;vertical-align:super;color:var(--accent)}
+    .w-condition{font-size:.85rem;color:var(--muted);margin-top:6px}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px}
+    .stat-label{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px}
+    .stat-val{font-size:1.2rem;font-weight:700}
+    .stat-unit{font-size:.7rem;color:var(--muted);font-family:'JetBrains Mono',monospace}
+    .history{display:flex;gap:7px;flex-wrap:wrap;margin-top:18px}
+    .chip{padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface);font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted);cursor:pointer;transition:.2s}
+    .chip:hover{border-color:var(--accent);color:var(--accent)}
+    .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    footer{text-align:center;padding:16px;font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--muted);border-top:1px solid var(--border)}
+    footer span{color:var(--accent)}
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">SkyCast</div>
+    <div style="display:flex;gap:10px">
+      <div class="badge">k8s/weather-app</div>
+      <div class="badge online">● LIVE</div>
+    </div>
+  </header>
+  <main>
+    <div class="auth-wrap" id="auth-panel">
+      <div class="panel">
+        <div class="tabs">
+          <button class="tab active" id="tab-login" onclick="switchTab('login')">LOGIN</button>
+          <button class="tab" id="tab-reg" onclick="switchTab('register')">REGISTER</button>
+        </div>
+        <div id="form-login">
+          <div class="field"><label>Username</label><input type="text" id="lu" placeholder="username"/></div>
+          <div class="field"><label>Password</label><input type="password" id="lp" placeholder="••••••••"/></div>
+          <button class="btn btn-primary" id="btn-login" onclick="doLogin()">LOGIN →</button>
+          <div id="login-msg"></div>
+        </div>
+        <div id="form-reg" class="hidden">
+          <div class="field"><label>Username</label><input type="text" id="ru" placeholder="username"/></div>
+          <div class="field"><label>Email</label><input type="email" id="re" placeholder="you@example.com"/></div>
+          <div class="field"><label>Password</label><input type="password" id="rp" placeholder="min 8 chars"/></div>
+          <button class="btn btn-primary" id="btn-reg" onclick="doRegister()">CREATE ACCOUNT →</button>
+          <div id="reg-msg"></div>
+        </div>
+      </div>
+    </div>
+    <div id="dash-panel" class="hidden">
+      <div class="dash-header">
+        <div class="welcome">Hello, <span id="dash-user">User</span></div>
+        <button class="logout-btn" onclick="doLogout()">LOGOUT</button>
+      </div>
+      <div class="panel">
+        <div class="search-row">
+          <input type="text" id="city-input" placeholder="Enter city name..." onkeydown="if(event.key==='Enter')fetchWeather()"/>
+          <button class="btn btn-primary" id="btn-search" onclick="fetchWeather()">SEARCH</button>
+        </div>
+        <div id="weather-result" class="hidden">
+          <div class="w-grid">
+            <div class="w-temp-block">
+              <div class="w-city" id="w-city"></div>
+              <div class="w-temp" id="w-temp"></div>
+              <div class="w-condition" id="w-condition"></div>
+            </div>
+            <div class="stats">
+              <div class="stat"><div class="stat-label">Humidity</div><div class="stat-val" id="w-humidity"></div></div>
+              <div class="stat"><div class="stat-label">Wind</div><div class="stat-val" id="w-wind"></div></div>
+              <div class="stat"><div class="stat-label">UV Index</div><div class="stat-val" id="w-uv"></div></div>
+              <div class="stat"><div class="stat-label">Updated</div><div class="stat-val" id="w-updated" style="font-size:.75rem;color:var(--muted)"></div></div>
+            </div>
+          </div>
+          <div id="weather-msg"></div>
+        </div>
+        <div id="history-section" class="hidden">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--muted);letter-spacing:2px;margin-bottom:7px">RECENT</div>
+          <div class="history" id="history-list"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer>Running on <span>Kubernetes</span> · Minikube · NGINX Ingress</footer>
+</div>
+<script>
+const AUTH='/auth', WEATHER='/weather';
+let token=localStorage.getItem('jwt'),uname=localStorage.getItem('uname');
+let hist=JSON.parse(localStorage.getItem('hist')||'[]');
+function init(){token&&uname?showDash():showAuth()}
+function showAuth(){show('auth-panel');hide('dash-panel')}
+function showDash(){hide('auth-panel');show('dash-panel');document.getElementById('dash-user').textContent=uname;renderHist()}
+function switchTab(t){
+  document.getElementById('form-login').classList.toggle('hidden',t!=='login');
+  document.getElementById('form-reg').classList.toggle('hidden',t!=='register');
+  document.getElementById('tab-login').classList.toggle('active',t==='login');
+  document.getElementById('tab-reg').classList.toggle('active',t==='register');
+}
+async function doLogin(){
+  const u=val('lu'),p=val('lp'),btn=document.getElementById('btn-login'),msg=document.getElementById('login-msg');
+  if(!u||!p){return showMsg(msg,'error','All fields required')}
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';clearMsg(msg);
+  try{
+    const r=await fetch(AUTH+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    const d=await r.json();
+    if(!r.ok){return showMsg(msg,'error',d.error||'Login failed')}
+    token=d.token;uname=u;localStorage.setItem('jwt',token);localStorage.setItem('uname',uname);showDash();
+  }catch(e){showMsg(msg,'error','Network error')}
+  finally{btn.disabled=false;btn.textContent='LOGIN →'}
+}
+async function doRegister(){
+  const u=val('ru'),e=val('re'),p=val('rp'),btn=document.getElementById('btn-reg'),msg=document.getElementById('reg-msg');
+  if(!u||!e||!p){return showMsg(msg,'error','All fields required')}
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';clearMsg(msg);
+  try{
+    const r=await fetch(AUTH+'/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,email:e,password:p})});
+    const d=await r.json();
+    if(!r.ok){return showMsg(msg,'error',d.error||'Registration failed')}
+    token=d.token;uname=u;localStorage.setItem('jwt',token);localStorage.setItem('uname',uname);showDash();
+  }catch(e){showMsg(msg,'error','Network error')}
+  finally{btn.disabled=false;btn.textContent='CREATE ACCOUNT →'}
+}
+function doLogout(){token=null;uname=null;localStorage.clear();document.getElementById('weather-result').classList.add('hidden');showAuth()}
+async function fetchWeather(){
+  const city=val('city-input'),btn=document.getElementById('btn-search'),msg=document.getElementById('weather-msg');
+  if(!city)return;
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';clearMsg(msg);
+  try{
+    const r=await fetch(WEATHER+'?city='+encodeURIComponent(city),{headers:{'Authorization':'Bearer '+token}});
+    const d=await r.json();
+    if(!r.ok){return showMsg(msg,'error',d.error||'Error')}
+    renderWeather(d);addHist(city);
+  }catch(e){showMsg(msg,'error','Network error')}
+  finally{btn.disabled=false;btn.textContent='SEARCH'}
+}
+function renderWeather(d){
+  setText('w-city',d.city+', '+d.country);
+  document.getElementById('w-temp').innerHTML=d.temperature+'<sup>°C</sup>';
+  setText('w-condition',d.condition);
+  document.getElementById('w-humidity').innerHTML=d.humidity+'<span class="stat-unit"> %</span>';
+  document.getElementById('w-wind').innerHTML=d.wind_kph+'<span class="stat-unit"> km/h</span>';
+  setText('w-uv',d.uv);setText('w-updated',d.last_updated);
+  show('weather-result');
+}
+function addHist(c){hist=[c,...hist.filter(x=>x.toLowerCase()!==c.toLowerCase())].slice(0,8);localStorage.setItem('hist',JSON.stringify(hist));renderHist()}
+function renderHist(){
+  const l=document.getElementById('history-list'),s=document.getElementById('history-section');
+  if(!hist.length){s.classList.add('hidden');return}
+  s.classList.remove('hidden');
+  l.innerHTML=hist.map(c=>`<span class="chip" onclick="quickSearch('${c}')">${c}</span>`).join('');
+}
+function quickSearch(c){document.getElementById('city-input').value=c;fetchWeather()}
+function val(id){return document.getElementById(id).value.trim()}
+function setText(id,t){document.getElementById(id).textContent=t}
+function show(id){document.getElementById(id).classList.remove('hidden')}
+function hide(id){document.getElementById(id).classList.add('hidden')}
+function showMsg(el,t,txt){el.className='msg '+t;el.textContent=txt}
+function clearMsg(el){el.className='';el.textContent=''}
+init();
+</script>
+</body>
+</html>

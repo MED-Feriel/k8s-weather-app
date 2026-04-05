@@ -1,0 +1,6 @@
+k8s/secrets/
+*.key
+*.crt
+.env
+__pycache__/
+*.pyc

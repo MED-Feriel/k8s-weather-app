@@ -1,0 +1,77 @@
+name: Build, Push & Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build & push weather-service
+        uses: docker/build-push-action@v5
+        with:
+          context: ./services/weather-service
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/weather-service:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/weather-service:${{ github.sha }}
+
+      - name: Build & push auth-service
+        uses: docker/build-push-action@v5
+        with:
+          context: ./services/auth-service
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/auth-service:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/auth-service:${{ github.sha }}
+
+      - name: Build & push ui-service
+        uses: docker/build-push-action@v5
+        with:
+          context: ./services/ui-service
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/ui-service:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/ui-service:${{ github.sha }}
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'v1.29.0'
+
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG }}" | base64 -d > $HOME/.kube/config
+
+      - name: Deploy to Kubernetes
+        run: |
+          kubectl set image deployment/weather-service \
+            weather-service=${{ secrets.DOCKERHUB_USERNAME }}/weather-service:${{ github.sha }} \
+            -n weather-app
+          kubectl set image deployment/auth-service \
+            auth-service=${{ secrets.DOCKERHUB_USERNAME }}/auth-service:${{ github.sha }} \
+            -n weather-app
+          kubectl set image deployment/ui-service \
+            ui-service=${{ secrets.DOCKERHUB_USERNAME }}/ui-service:${{ github.sha }} \
+            -n weather-app
+
+      - name: Wait for rollout
+        run: |
+          kubectl rollout status deployment/weather-service -n weather-app --timeout=120s
+          kubectl rollout status deployment/auth-service    -n weather-app --timeout=120s
+          kubectl rollout status deployment/ui-service      -n weather-app --timeout=120s
+
+      - name: Verify pods
+        run: kubectl get pods -n weather-app
